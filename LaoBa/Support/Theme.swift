@@ -1,0 +1,254 @@
+import SwiftUI
+
+/// 全局配色：Apple 系统色板（浅色）+ iOS 27 液态玻璃
+enum LBTheme {
+    static let blue = Color(red: 0.000, green: 0.478, blue: 1.000)   // systemBlue #007AFF
+    static let indigo = Color(red: 0.345, green: 0.337, blue: 0.839) // systemIndigo #5856D6
+    static let cyan = Color(red: 0.196, green: 0.678, blue: 0.902)   // systemCyan #32ADE6
+    static let ink = Color(red: 0.110, green: 0.110, blue: 0.118)    // label #1C1C1E
+    static let subInk = Color(red: 0.420, green: 0.420, blue: 0.447) // secondaryLabel #6E6E73
+    static let mint = Color(red: 0.204, green: 0.780, blue: 0.349)   // systemGreen #34C759
+    static let amber = Color(red: 1.000, green: 0.584, blue: 0.000)  // systemOrange #FF9500
+    static let red = Color(red: 1.000, green: 0.231, blue: 0.188)    // systemRed #FF3B30
+    static let background = Color(red: 0.965, green: 0.972, blue: 0.988)
+    static let card = Color.white.opacity(0.72)
+    static let fill = Color(red: 0.471, green: 0.471, blue: 0.502).opacity(0.12) // tertiarySystemFill
+    static let separator = Color(red: 0.235, green: 0.235, blue: 0.263).opacity(0.12)
+}
+
+/// iOS 27 环境光背景：浅色底 + 三处低饱和光晕，玻璃卡片在其上呈现折射层次
+struct LiquidBackground: View {
+    var body: some View {
+        ZStack {
+            LBTheme.background
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                let h = proxy.size.height
+                ZStack {
+                    Circle()
+                        .fill(Color(red: 0.851, green: 0.914, blue: 1.000).opacity(0.95))
+                        .frame(width: w * 1.45, height: w * 1.45)
+                        .blur(radius: 64)
+                        .offset(x: -w * 0.46, y: -h * 0.40)
+                    Circle()
+                        .fill(Color(red: 0.906, green: 0.886, blue: 1.000).opacity(0.90))
+                        .frame(width: w * 1.15, height: w * 1.15)
+                        .blur(radius: 72)
+                        .offset(x: w * 0.56, y: -h * 0.30)
+                    Circle()
+                        .fill(Color(red: 0.867, green: 0.949, blue: 1.000).opacity(0.92))
+                        .frame(width: w * 1.35, height: w * 1.35)
+                        .blur(radius: 72)
+                        .offset(x: 0, y: h * 0.46)
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// 卡片容器：iOS 27 Liquid Glass 材质（圆角 24 连续曲率）
+struct GlassCardModifier: ViewModifier {
+    var corner: CGFloat = 24
+    var tint: Color? = nil
+    var interactive: Bool = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        glassSurface(content.padding(16), shape: shape)
+            .contentShape(shape)
+    }
+
+    @ViewBuilder
+    private func glassSurface<V: View, S: Shape>(_ content: V, shape: S) -> some View {
+        if let tint {
+            if interactive {
+                content.glassEffect(.regular.tint(tint).interactive(), in: shape)
+            } else {
+                content.glassEffect(.regular.tint(tint), in: shape)
+            }
+        } else if interactive {
+            content.glassEffect(.regular.interactive(), in: shape)
+        } else {
+            content.glassEffect(.regular, in: shape)
+        }
+    }
+}
+
+extension View {
+    func glassCard(corner: CGFloat = 24, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(GlassCardModifier(corner: corner, tint: tint, interactive: interactive))
+    }
+
+    /// 长列表底部留白，避免内容被悬浮标签栏遮挡
+    func tabBarInset() -> some View {
+        safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 104)
+        }
+    }
+}
+
+/// 页面大标题（iOS Large Title 规格：32pt Bold，紧字距）
+struct LBScreenTitle: View {
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 32, weight: .bold))
+                .tracking(-0.8)
+                .foregroundStyle(Color(red: 0.07, green: 0.07, blue: 0.08))
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(LBTheme.subInk)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 胶囊标签：同色半透明底 + 同色文字
+struct GlassTag: View {
+    let text: String
+    var icon: String? = nil
+    var tint: Color = LBTheme.blue
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let icon {
+                Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            }
+            Text(text).font(.system(size: 12, weight: .semibold))
+        }
+        .foregroundStyle(tint)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tint.opacity(0.12), in: Capsule())
+    }
+}
+
+/// 操作按钮：iOS 27 玻璃胶囊。prominent 为着色玻璃（白字），次要为透明玻璃（蓝色文字）
+struct GlassActionButton: View {
+    let title: String
+    var icon: String? = nil
+    var tint: Color = LBTheme.blue
+    var prominent: Bool = false
+    var fillWidth: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            label
+                .foregroundStyle(prominent ? Color.white : tint)
+                .padding(.horizontal, prominent ? 18 : 16)
+                .padding(.vertical, prominent ? 13 : 11)
+                .frame(maxWidth: fillWidth ? .infinity : nil)
+                .modifier(GlassButtonSurface(prominent: prominent, tint: tint))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var label: some View {
+        HStack(spacing: 6) {
+            if let icon {
+                Image(systemName: icon).font(.system(size: 14, weight: .semibold))
+            }
+            Text(title).font(.system(size: 15, weight: .semibold))
+        }
+    }
+}
+
+private struct GlassButtonSurface: ViewModifier {
+    let prominent: Bool
+    let tint: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if prominent {
+            content.glassEffect(.regular.tint(tint).interactive(), in: Capsule())
+        } else {
+            content.glassEffect(.regular.interactive(), in: Capsule())
+        }
+    }
+}
+
+/// 圆形悬浮玻璃图标按钮（地图控件与卡片操作）
+struct GlassIconButton: View {
+    let icon: String
+    var tint: Color = LBTheme.ink
+    var size: CGFloat = 44
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: size, height: size)
+                .glassEffect(.regular.interactive(), in: Circle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 统计小卡片：玻璃材质
+struct StatTile: View {
+    let title: String
+    let value: String
+    var unit: String = ""
+    var tint: Color = LBTheme.blue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(LBTheme.subInk)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 24, weight: .bold))
+                    .tracking(-0.4)
+                    .monospacedDigit()
+                    .foregroundStyle(LBTheme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if !unit.isEmpty {
+                    Text(unit)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// 空状态占位
+struct EmptyHint: View {
+    let icon: String
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 30, weight: .regular))
+                .foregroundStyle(Color.black.opacity(0.22))
+                .padding(.bottom, 2)
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(LBTheme.ink)
+            Text(message)
+                .font(.system(size: 13))
+                .foregroundStyle(LBTheme.subInk)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+        }
+        .frame(maxWidth: .infinity)
+        .glassCard(corner: 24)
+    }
+}
