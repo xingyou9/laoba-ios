@@ -199,7 +199,20 @@ struct TileMapView: UIViewRepresentable {
             lastPinKey = key
             let existing = map.annotations.compactMap { $0 as? MapPinAnnotation }
             if !existing.isEmpty { map.removeAnnotations(existing) }
-            if !pins.isEmpty { map.addAnnotations(pins) }
+            // 高德瓦片为 GCJ-02 投影，标注按同坐标系换算后绘制，才能与道路对齐
+            let displayPins: [MapPinAnnotation]
+            if parent.provider == .amap {
+                displayPins = pins.map {
+                    MapPinAnnotation(
+                        kind: $0.kind,
+                        coordinate: CoordTransform.wgs84ToGcj02($0.coordinate),
+                        title: $0.title
+                    )
+                }
+            } else {
+                displayPins = pins
+            }
+            if !displayPins.isEmpty { map.addAnnotations(displayPins) }
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -218,7 +231,9 @@ struct TileMapView: UIViewRepresentable {
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard let map = gesture.view as? MKMapView else { return }
             let point = gesture.location(in: map)
-            let coordinate = map.convert(point, toCoordinateFrom: map)
+            let raw = map.convert(point, toCoordinateFrom: map)
+            // 高德瓦片上点到的屏幕位置是 GCJ-02 坐标，换回 WGS-84 再保存
+            let coordinate = parent.provider == .amap ? CoordTransform.gcj02ToWgs84(raw) : raw
             parent.onTap(coordinate)
         }
     }
