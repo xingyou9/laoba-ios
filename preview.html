@@ -331,8 +331,8 @@ input[type=range].slider::-moz-range-thumb{width:28px;height:28px;border-radius:
 .rchip:active{transform:scale(.96)}
 .rchip b{display:block;font-size:14px;font-weight:600;white-space:nowrap}
 .rchip small{display:block;font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap}
-.rchip.on{background:linear-gradient(180deg,#3A9BFF,#0071F0);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 16px -10px rgba(0,105,230,.7)}
-.rchip.on small{color:rgba(255,255,255,.85)}
+.rchip.on{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(235,245,255,.80));color:var(--blue);border:.5px solid rgba(255,255,255,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,1),0 8px 18px -14px rgba(15,23,42,.4)}
+.rchip.on small{color:rgba(0,100,210,.72)}
 .sr-panel{margin-top:12px}
 .sr-map{position:relative;height:170px;border-radius:18px;overflow:hidden;background:#E5E5EA;border:.5px solid rgba(0,0,0,.06)}
 .sr-map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -437,12 +437,17 @@ body{background:#EDF0F6}
 }
 .btn:active{transform:scale(.96);opacity:.9;filter:brightness(.97)}
 .btn.primary{
-  color:#fff;
-  background:linear-gradient(180deg,#3A9BFF 0%,#0B7DFF 52%,#0071F0 100%);
-  border:.5px solid rgba(0,80,180,.42);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(0,0,0,.14), 0 12px 24px -12px rgba(0,105,230,.72);
+  color:var(--blue);
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(241,247,255,.80) 52%,rgba(228,240,255,.68) 100%);
+  border:.5px solid rgba(255,255,255,.94);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1), 0 12px 26px -18px rgba(15,23,42,.42), 0 0 0 .5px rgba(0,122,255,.08);
 }
-.btn.primary.indigo{background:linear-gradient(180deg,#6E6CF0,#4B49D6);border-color:rgba(60,55,170,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 12px 24px -12px rgba(72,68,214,.65)}
+.btn.primary.indigo{
+  color:var(--indigo);
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(244,243,255,.82) 52%,rgba(235,233,255,.70) 100%);
+  border-color:rgba(255,255,255,.94);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1), 0 12px 26px -18px rgba(72,68,214,.36), 0 0 0 .5px rgba(88,86,214,.08);
+}
 .btn.danger{color:#fff;background:linear-gradient(180deg,#FF6E62,#F0382C);border-color:rgba(180,30,20,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 12px 24px -12px rgba(240,56,44,.6)}
 .btn.gray{color:var(--blue)}
 .btn.indigo{color:var(--indigo)}
@@ -486,8 +491,7 @@ body{background:#EDF0F6}
 
 /* ---------- 地图浮层 ---------- */
 .search{height:48px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.66))}
-.search-go{width:34px;height:34px;background:linear-gradient(180deg,#3A9BFF,#0071F0);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 6px 14px -8px rgba(0,105,230,.8)}
-.search-go{color:#fff}
+.search-go{width:34px;height:34px;color:var(--blue);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(236,245,255,.78));border:.5px solid rgba(255,255,255,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,1), 0 6px 14px -10px rgba(15,23,42,.4)}
 .round-btn{width:48px;height:48px}
 .results{border-radius:22px;padding:8px 16px}
 .pin .pin-label{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);background:rgba(28,28,30,.78)}
@@ -506,9 +510,9 @@ body{background:#EDF0F6}
 .sim-marker .m{border-width:2.5px;box-shadow:0 2px 8px -2px rgba(0,0,0,.3)}
 .slider::-webkit-slider-thumb{box-shadow:0 2px 6px rgba(15,23,42,.2), 0 8px 18px -8px rgba(15,23,42,.3)}
 .preset{border-radius:13px;background:rgba(120,120,128,.12)}
-.preset.active{background:linear-gradient(180deg,#3A9BFF,#0071F0);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 8px 16px -10px rgba(0,105,230,.7)}
+.preset.active{color:var(--blue);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(235,245,255,.80));box-shadow:inset 0 1px 0 rgba(255,255,255,1), inset 0 0 0 .5px rgba(0,122,255,.10), 0 8px 16px -14px rgba(15,23,42,.4)}
 .mode-chip{border-radius:13px;background:rgba(120,120,128,.12)}
-.mode-chip.on{background:linear-gradient(180deg,#3A9BFF,#0071F0);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 8px 16px -10px rgba(0,105,230,.7)}
+.mode-chip.on{color:var(--blue);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(235,245,255,.80));box-shadow:inset 0 1px 0 rgba(255,255,255,1), inset 0 0 0 .5px rgba(0,122,255,.10), 0 8px 16px -14px rgba(15,23,42,.4)}
 .target-item{border-bottom-color:rgba(60,60,67,.10)}
 .empty{padding:30px 20px}
 
@@ -607,10 +611,10 @@ body{background:#EDF0F6}
 .wchip b{display:block;font-size:14px;font-weight:600;letter-spacing:-.015em;white-space:nowrap}
 .wchip small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
 .wchip.on{
-  color:#fff;background:linear-gradient(180deg,#3A9BFF,#0071F0);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 12px 22px -12px rgba(0,105,230,.75);
+  color:var(--blue);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(235,245,255,.82));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1), inset 0 0 0 .5px rgba(0,122,255,.10), 0 12px 22px -18px rgba(15,23,42,.42);
 }
-.wchip.on small{color:rgba(255,255,255,.84)}
+.wchip.on small{color:rgba(0,100,210,.72)}
 .wchip[disabled]{opacity:.45;pointer-events:none}
 .wlog{
   border-radius:26px;padding:15px 17px;margin-top:2px;color:#fff;
@@ -681,7 +685,7 @@ body{background:#EDF0F6}
       <li><b>功能合并</b><span>NFC 读取结果自动填入「跳转链接 + 应用包名」，联动原「NFC 工具」面板；位置、路线、步频共用一份历史与设置。</span></li>
       <li><b>本页可直接点</b><span>右侧手机是真实可交互原型：切标签、切换地图来源 / 卫星图、点天气胶囊看实时天气、点地图选点并收藏、在「模拟路线」里切到 VPN 定位连接隧道并下发坐标、在「步频」里选择已保存路线沿路线推进、开自然步频或摇晃检测、填 NFC 表单、设置单应用定向。</span></li>
     </ul>
-    <div class="note"><b>怎么拿到 IPA</b>工程已推送到 <code>github.com/xingyou9/laoba-ios</code>，每次推送由 Actions 的 macOS 26 云端构建未签名 <code>LaoBa-unsigned.ipa</code>（Actions → Build unsigned IPA → Artifacts 下载）。用全能签导入 IPA、选择证书签名即可安装。详见工程内 README.md。</div>
+    <div class="note"><b>怎么拿到 IPA</b>工程已推送到 <code>github.com/xingyou9/laoba-ios</code>，每次推送由 Actions 的 macOS 26 云端构建未签名 <code>shu.ipa</code>（Actions → Build unsigned IPA → Artifacts 的 <code>shu-ipa</code> 下载）。用全能签导入 <code>shu.ipa</code>、选择证书签名即可安装。详见工程内 README.md。</div>
     <div class="note amber"><b>wloc / LocalDevVPN 定位模式</b>「模拟路线」页新增「本机回放 / VPN 定位」切换：VPN 定位模式下打开 LocalDevVPN 建立本机隧道，用 6 位配对码完成配对，随后按所选路线与速度持续向隧道下发 WGS-84 坐标，同时换算高德 GCJ-02 坐标、写入隧道日志、在状态栏显示 VPN 标识，并在地图页顶部出现实时坐标横幅。原生工程对应新增 <code>WlocController.swift</code> 与 <code>WlocModeView.swift</code>。</div>
   </aside>
 
@@ -737,7 +741,7 @@ body{background:#EDF0F6}
           <div class="scroll">
             <div class="head">
               <div><h2 class="title">模拟路线</h2><div class="subtitle">本机回放 · VPN 定位 · 路线管理</div></div>
-              <button class="round-btn glass" id="route-add-btn" style="color:#fff;background:var(--blue)" onclick="openEditor(null)" aria-label="新建路线"><span data-ic="plus" data-size="20"></span></button>
+              <button class="round-btn glass" id="route-add-btn" style="color:var(--blue)" onclick="openEditor(null)" aria-label="新建路线"><span data-ic="plus" data-size="20"></span></button>
             </div>
             <div class="seg mode-seg" id="route-mode-seg">
               <button data-v="local" class="active" onclick="setRouteMode('local')">本机回放</button>

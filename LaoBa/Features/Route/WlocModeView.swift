@@ -399,12 +399,16 @@ struct WlocModeView: View {
                     .opacity(selected ? 0.85 : 0.65)
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? Color.white : LBTheme.ink)
+            .foregroundStyle(selected ? LBTheme.blue : LBTheme.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .glassEffect(
-                selected ? .regular.tint(LBTheme.blue).interactive() : .regular.interactive(),
+                selected ? .regular.tint(LBTheme.blue.opacity(0.14)).interactive() : .regular.interactive(),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(selected ? LBTheme.blue.opacity(0.16) : Color.clear, lineWidth: 0.5)
             )
         }
         .buttonStyle(.plain)

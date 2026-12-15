@@ -129,7 +129,7 @@ struct GlassTag: View {
     }
 }
 
-/// 操作按钮：iOS 27 玻璃胶囊。prominent 为着色玻璃（白字），次要为透明玻璃（蓝色文字）
+/// 操作按钮：iOS 27 玻璃胶囊。prominent 为浅色清透玻璃 + 蓝色文字，次要为透明玻璃 + 同色文字
 struct GlassActionButton: View {
     let title: String
     var icon: String? = nil
@@ -141,7 +141,7 @@ struct GlassActionButton: View {
     var body: some View {
         Button(action: action) {
             label
-                .foregroundStyle(prominent ? Color.white : tint)
+                .foregroundStyle(tint)
                 .padding(.horizontal, prominent ? 18 : 16)
                 .padding(.vertical, prominent ? 13 : 11)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
@@ -168,7 +168,10 @@ private struct GlassButtonSurface: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if prominent {
-            content.glassEffect(.regular.tint(tint).interactive(), in: Capsule())
+            // 浅色通透玻璃：不再使用深蓝色实心填充，仅保留淡色着色与白色高光描边
+            content
+                .glassEffect(.regular.tint(tint.opacity(0.16)).interactive(), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.62), lineWidth: 0.5))
         } else {
             content.glassEffect(.regular.interactive(), in: Capsule())
         }

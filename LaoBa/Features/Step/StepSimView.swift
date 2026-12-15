@@ -147,12 +147,16 @@ struct StepSimView: View {
                     .opacity(selected ? 0.85 : 0.65)
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? Color.white : LBTheme.ink)
+            .foregroundStyle(selected ? LBTheme.blue : LBTheme.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .glassEffect(
-                selected ? .regular.tint(LBTheme.blue).interactive() : .regular.interactive(),
+                selected ? .regular.tint(LBTheme.blue.opacity(0.14)).interactive() : .regular.interactive(),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(selected ? LBTheme.blue.opacity(0.16) : Color.clear, lineWidth: 0.5)
             )
         }
         .buttonStyle(.plain)
@@ -413,12 +417,17 @@ struct StepSimView: View {
         } label: {
             Text("\(Int(value))")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(cadence == value ? Color.white : LBTheme.ink)
+                .foregroundStyle(cadence == value ? LBTheme.blue : LBTheme.ink)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background {
                     if cadence == value {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LBTheme.blue)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.white.opacity(0.78))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(LBTheme.blue.opacity(0.16), lineWidth: 0.5)
+                            )
                     } else {
                         RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LBTheme.fill)
                     }
@@ -433,12 +442,16 @@ struct StepSimView: View {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
                 Text(title).font(.system(size: 13, weight: .semibold))
             }
-            .foregroundStyle(active ? Color.white : LBTheme.ink)
+            .foregroundStyle(active ? LBTheme.blue : LBTheme.ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(active ? LBTheme.blue : LBTheme.fill)
+                    .fill(active ? Color.white.opacity(0.78) : LBTheme.fill)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(active ? LBTheme.blue.opacity(0.16) : Color.clear, lineWidth: 0.5)
+                    )
             )
         }
         .buttonStyle(.plain)

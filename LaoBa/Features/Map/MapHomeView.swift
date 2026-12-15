@@ -62,17 +62,21 @@ struct MapHomeView: View {
                 if provider == .apple {
                 Map(position: $camera) {
                     if let picked {
-                        Annotation(pickedName.isEmpty ? "地图位置" : pickedName, coordinate: picked) {
-                            PickedPin().offset(y: -20)
+                        Annotation(pickedName.isEmpty ? "地图位置" : pickedName, coordinate: picked, anchor: .bottom) {
+                            TeardropPin(color: LBTheme.blue, size: 32)
+                                .overlay(alignment: .bottom) {
+                                    MapPinLabel(text: pickedName.isEmpty ? "地图位置" : pickedName)
+                                        .offset(y: 23)
+                                }
                         }
                     }
                     ForEach(store.places) { place in
-                        Annotation(place.name, coordinate: place.coordinate) {
-                            Image(systemName: "bookmark.circle.fill")
-                                .font(.system(size: 26))
-                                .foregroundStyle(LBTheme.indigo)
-                                .background(Circle().fill(.white))
-                                .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+                        Annotation(place.name, coordinate: place.coordinate, anchor: .bottom) {
+                            TeardropPin(color: LBTheme.indigo, size: 28)
+                                .overlay(alignment: .bottom) {
+                                    MapPinLabel(text: place.name)
+                                        .offset(y: 21)
+                                }
                         }
                     }
                     if let active = store.activePoint {
@@ -109,7 +113,7 @@ struct MapHomeView: View {
                     }
                 }
                 } else {
-                    TileMapView(provider: provider, layer: styleMode, region: $tileRegion, reloadToken: reloadToken) { coordinate in
+                    TileMapView(provider: provider, layer: styleMode, region: $tileRegion, reloadToken: reloadToken, pins: tilePins) { coordinate in
                         picked = coordinate
                         pickedName = "地图位置"
                         results = []
@@ -288,6 +292,28 @@ struct MapHomeView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// 第三方瓦片地图的标注数据：收藏位置、选点、模拟点、VPN 定位
+    private var tilePins: [MapPinAnnotation] {
+        var items: [MapPinAnnotation] = []
+        for place in store.places {
+            items.append(MapPinAnnotation(kind: .place, coordinate: place.coordinate, title: place.name))
+        }
+        if let picked {
+            items.append(MapPinAnnotation(
+                kind: .picked,
+                coordinate: picked,
+                title: pickedName.isEmpty ? "地图位置" : pickedName
+            ))
+        }
+        if let active = store.activePoint {
+            items.append(MapPinAnnotation(kind: .active, coordinate: active.coordinate, title: active.name))
+        }
+        if let vpn = wloc.current {
+            items.append(MapPinAnnotation(kind: .vpn, coordinate: vpn, title: "VPN 定位"))
+        }
+        return items
     }
 
     // MARK: - 顶部：搜索 + 图层 + 收藏
@@ -611,21 +637,6 @@ struct MapHomeView: View {
 }
 
 // MARK: - 地图标注
-
-struct PickedPin: View {
-    var body: some View {
-        VStack(spacing: -2) {
-            Image(systemName: "mappin.circle.fill")
-                .font(.system(size: 36, weight: .bold))
-                .foregroundStyle(LBTheme.blue)
-                .background(Circle().fill(.white).padding(2))
-                .shadow(color: .black.opacity(0.22), radius: 5, y: 2)
-            Ellipse()
-                .fill(Color.black.opacity(0.18))
-                .frame(width: 14, height: 5)
-        }
-    }
-}
 
 struct ActivePointBadge: View {
     var body: some View {

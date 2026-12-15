@@ -47,14 +47,14 @@ jobs:
         run: |
           APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
           echo "App: $APP_PATH"
-          rm -rf Payload LaoBa-unsigned.ipa
+          rm -rf Payload shu.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry LaoBa-unsigned.ipa Payload
+          zip -qry shu.ipa Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LaoBa-unsigned-ipa
-          path: LaoBa-unsigned.ipa
+          name: shu-ipa
+          path: shu.ipa
           if-no-files-found: error

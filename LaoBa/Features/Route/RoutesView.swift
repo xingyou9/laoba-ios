@@ -77,13 +77,10 @@ struct RoutesView: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LBTheme.blue)
                     .frame(width: 46, height: 46)
-                    .background(
-                        Circle()
-                            .fill(LBTheme.blue)
-                            .shadow(color: Color.black.opacity(0.14), radius: 6, y: 2)
-                    )
+                    .glassEffect(.regular.tint(LBTheme.blue.opacity(0.16)).interactive(), in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.62), lineWidth: 0.5))
             }
             }
         }
