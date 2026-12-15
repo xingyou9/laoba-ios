@@ -10,37 +10,40 @@ enum LBTheme {
     static let mint = Color(red: 0.204, green: 0.780, blue: 0.349)   // systemGreen #34C759
     static let amber = Color(red: 1.000, green: 0.584, blue: 0.000)  // systemOrange #FF9500
     static let red = Color(red: 1.000, green: 0.231, blue: 0.188)    // systemRed #FF3B30
-    static let background = Color(red: 0.965, green: 0.972, blue: 0.988)
+    static let background = Color(red: 0.957, green: 0.961, blue: 0.973)
     static let card = Color.white.opacity(0.72)
     static let fill = Color(red: 0.471, green: 0.471, blue: 0.502).opacity(0.12) // tertiarySystemFill
     static let separator = Color(red: 0.235, green: 0.235, blue: 0.263).opacity(0.12)
 }
 
-/// iOS 27 环境光背景：浅色底 + 三处低饱和光晕，玻璃卡片在其上呈现折射层次
+/// 纸面雾蓝背景：以低饱和冷白纸面为底，仅左上留一层极淡水彩雾蓝，
+/// 呼应应用图标的浅蓝水彩质感，同时让玻璃卡片保持干净的层次。
 struct LiquidBackground: View {
     var body: some View {
         ZStack {
-            LBTheme.background
+            LinearGradient(
+                stops: [
+                    .init(color: Color(red: 0.969, green: 0.973, blue: 0.984), location: 0.00), // #F7F8FB
+                    .init(color: Color(red: 0.953, green: 0.957, blue: 0.973), location: 0.58), // #F3F4F8
+                    .init(color: Color(red: 0.933, green: 0.937, blue: 0.957), location: 1.00)  // #EEEFF4
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
             GeometryReader { proxy in
                 let w = proxy.size.width
                 let h = proxy.size.height
-                ZStack {
-                    Circle()
-                        .fill(Color(red: 0.851, green: 0.914, blue: 1.000).opacity(0.95))
-                        .frame(width: w * 1.45, height: w * 1.45)
-                        .blur(radius: 64)
-                        .offset(x: -w * 0.46, y: -h * 0.40)
-                    Circle()
-                        .fill(Color(red: 0.906, green: 0.886, blue: 1.000).opacity(0.90))
-                        .frame(width: w * 1.15, height: w * 1.15)
-                        .blur(radius: 72)
-                        .offset(x: w * 0.56, y: -h * 0.30)
-                    Circle()
-                        .fill(Color(red: 0.867, green: 0.949, blue: 1.000).opacity(0.92))
-                        .frame(width: w * 1.35, height: w * 1.35)
-                        .blur(radius: 72)
-                        .offset(x: 0, y: h * 0.46)
-                }
+                RadialGradient(
+                    colors: [
+                        Color(red: 0.910, green: 0.929, blue: 0.973).opacity(0.90), // #E8EDF8
+                        Color(red: 0.910, green: 0.929, blue: 0.973).opacity(0.35),
+                        Color(red: 0.910, green: 0.929, blue: 0.973).opacity(0.0)
+                    ],
+                    center: UnitPoint(x: 0.18, y: -0.04),
+                    startRadius: 0,
+                    endRadius: max(w, h) * 0.78
+                )
+                .frame(width: w, height: h)
             }
         }
         .ignoresSafeArea()
