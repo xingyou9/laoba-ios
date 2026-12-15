@@ -351,6 +351,9 @@ struct StepSimView: View {
             VStack(spacing: 6) {
                 Slider(value: $cadence, in: 100...240, step: 1)
                     .tint(LBTheme.blue)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 HStack {
                     Text("100 慢走")
                     Spacer()

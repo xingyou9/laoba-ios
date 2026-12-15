@@ -78,6 +78,62 @@ struct GlassCardModifier: ViewModifier {
     }
 }
 
+/// 轻量输入框 / 控件玻璃容器：把原生 TextField、Toggle、Stepper、Slider 等统一接入 Liquid Glass
+struct GlassFieldModifier: ViewModifier {
+    var corner: CGFloat = 14
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+    }
+}
+
+struct GlassControlModifier: ViewModifier {
+    var corner: CGFloat = 14
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+    }
+}
+
+/// 分段选择器：外层套液态玻璃胶囊容器
+struct GlassSegmented<SelectionValue: Hashable, Content: View>: View {
+    let title: String
+    @Binding var selection: SelectionValue
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Picker(title, selection: $selection, content: content)
+            .pickerStyle(.segmented)
+            .padding(4)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+extension View {
+    /// 输入框玻璃底（自带内边距）
+    func glassField(corner: CGFloat = 14) -> some View {
+        modifier(GlassFieldModifier(corner: corner))
+    }
+
+    /// Toggle / Stepper / Slider 等控件的玻璃包裹（自带内边距）
+    func glassControl(corner: CGFloat = 14) -> some View {
+        modifier(GlassControlModifier(corner: corner))
+    }
+
+    /// 分段选择器的玻璃外框（无额外内边距）
+    func glassSegmentedFrame(corner: CGFloat = 14) -> some View {
+        self
+            .padding(4)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+    }
+}
+
 extension View {
     func glassCard(corner: CGFloat = 24, tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(GlassCardModifier(corner: corner, tint: tint, interactive: interactive))

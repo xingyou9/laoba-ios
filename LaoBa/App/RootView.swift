@@ -76,36 +76,56 @@ struct GlassTabBar: View {
 
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var accountStore = AccountStore()
+    @StateObject private var noticeCenter = NoticeCenter.shared
     @State private var tab: AppTab = .map
     @State private var showWelcome = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             LiquidBackground()
 
-            Group {
-                switch tab {
-                case .map:
-                    MapHomeView()
-                case .route:
-                    RoutesView()
-                case .step:
-                    StepSimView()
-                case .nfc:
-                    NfcToolsView()
-                case .settings:
-                    SettingsView()
+            ZStack(alignment: .bottom) {
+                Group {
+                    switch tab {
+                    case .map:
+                        MapHomeView()
+                    case .route:
+                        RoutesView()
+                    case .step:
+                        StepSimView()
+                    case .nfc:
+                        NfcToolsView()
+                    case .settings:
+                        SettingsView()
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .environmentObject(accountStore)
 
-            GlassTabBar(selection: $tab)
-                .padding(.bottom, 4)
+                GlassTabBar(selection: $tab)
+                    .padding(.bottom, 4)
+            }
+
+            if let notice = noticeCenter.pending {
+                RemoteNoticeOverlay(notice: notice) {
+                    noticeCenter.dismiss()
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                .zIndex(10)
+            }
         }
         .onAppear {
             store.purgeExpiredHistory()
             if !store.hasAcceptedAgreement {
                 showWelcome = true
+            }
+            Task { await noticeCenter.refresh() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await noticeCenter.refresh() }
             }
         }
         .fullScreenCover(isPresented: $showWelcome) {
@@ -116,6 +136,65 @@ struct RootView: View {
             withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
                 tab = .route
             }
+        }
+    }
+}
+
+/// 作者通过 GitHub 下发的远程提示框（液态玻璃弹窗）
+struct RemoteNoticeOverlay: View {
+    let notice: RemoteNotice
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.18)
+                .ignoresSafeArea()
+                .onTapGesture { onClose() }
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(LBTheme.blue.opacity(0.14))
+                            .frame(width: 40, height: 40)
+                        Image(systemName: "bell.badge.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(LBTheme.blue)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("来自作者的提示")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(LBTheme.subInk)
+                        Text(notice.title)
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(LBTheme.ink)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                Text(notice.body)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(LBTheme.ink)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                GlassActionButton(title: "知道了", icon: "checkmark.circle.fill",
+                                  tint: LBTheme.blue, prominent: true, fillWidth: true) {
+                    onClose()
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 330)
+            .glassEffect(.regular.tint(LBTheme.blue.opacity(0.08)), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.62), lineWidth: 0.6)
+            )
+            .shadow(color: Color.black.opacity(0.10), radius: 24, y: 10)
+            .padding(.horizontal, 24)
         }
     }
 }

@@ -353,6 +353,7 @@ struct WlocModeView: View {
                     Text("骑行 10").tag(10.0)
                 }
                 .pickerStyle(.segmented)
+                .glassSegmentedFrame()
 
                 HStack(spacing: 8) {
                     GlassActionButton(

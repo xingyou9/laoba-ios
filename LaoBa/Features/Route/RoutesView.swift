@@ -20,6 +20,7 @@ struct RoutesView: View {
                     Text("VPN 定位").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .glassSegmentedFrame()
 
                 if vpnMode {
                     WlocModeView(toast: toast)

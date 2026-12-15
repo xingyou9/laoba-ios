@@ -149,6 +149,7 @@ struct RouteRunView: View {
                 Text("骑行 10").tag(10.0)
             }
             .pickerStyle(.segmented)
+            .glassSegmentedFrame()
             .disabled(finished)
 
             HStack(spacing: 8) {

@@ -113,6 +113,9 @@ struct NfcToolsView: View {
                     .keyboardType(keyboard)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 9)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Button {
                     copy(text.wrappedValue, label: title)
                 } label: {

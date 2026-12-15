@@ -704,6 +704,7 @@ struct CoordinateInputSheet: View {
                     Text("BD-09").tag("BD09")
                 }
                 .pickerStyle(.segmented)
+                .glassSegmentedFrame()
 
                 inputField(title: "纬度", placeholder: "例如 39.908700", text: $latitudeText)
                 inputField(title: "经度", placeholder: "例如 116.397500", text: $longitudeText)

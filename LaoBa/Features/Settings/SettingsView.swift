@@ -3,14 +3,20 @@ import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var account: AccountStore
     @StateObject private var toast = ToastCenter()
     @State private var showHistory = false
     @State private var showAgreement = false
+    @State private var showAccount = false
+    @State private var accountMode: AccountSheet.Mode = .login
+    @State private var showChangePassword = false
+    @State private var showAdmin = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 16) {
-                LBScreenTitle(title: "设置", subtitle: "应用定向 · 地图 · 移动速度 · 关于")
+                LBScreenTitle(title: "设置", subtitle: "账号 · 应用定向 · 地图 · 移动速度 · 关于")
+                accountCard
                 directedCard
                 speedCard
                 recordCard
@@ -32,6 +38,133 @@ struct SettingsView: View {
             WelcomeView()
                 .environmentObject(store)
         }
+        .sheet(isPresented: $showAccount) {
+            AccountSheet(initialMode: accountMode)
+                .environmentObject(account)
+        }
+        .sheet(isPresented: $showChangePassword) {
+            ChangePasswordSheet()
+                .environmentObject(account)
+        }
+        .fullScreenCover(isPresented: $showAdmin) {
+            AdminView()
+                .environmentObject(account)
+        }
+    }
+
+    // MARK: - 账号与云端
+
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(LBTheme.blue)
+                Text("账号")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(LBTheme.ink)
+                Spacer()
+                GlassTag(text: CloudController.shared.canPublish ? "云端已连接" : "仅本机",
+                         icon: CloudController.shared.canPublish ? "cloud.fill.badge.checkmark" : "iphone",
+                         tint: CloudController.shared.canPublish ? LBTheme.mint : LBTheme.subInk)
+            }
+
+            if let user = account.currentAccount {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(LBTheme.blue.opacity(0.14))
+                            .frame(width: 46, height: 46)
+                        Image(systemName: user.channel.icon)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(LBTheme.blue)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(user.displayName)
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(LBTheme.ink)
+                        Text(user.maskedIdentifier)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(LBTheme.subInk)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                if !account.syncMessage.isEmpty {
+                    Text(account.syncMessage)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(LBTheme.subInk)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        GlassActionButton(title: "修改密码", icon: "key.fill", tint: LBTheme.indigo, fillWidth: true) {
+                            showChangePassword = true
+                        }
+                        GlassActionButton(title: "退出登录", icon: "rectangle.portrait.and.arrow.right",
+                                          tint: LBTheme.red, fillWidth: true) {
+                            account.logout()
+                            toast.show("已退出登录")
+                        }
+                    }
+                }
+            } else {
+                Text("登录后可同步账号到 GitHub 云端，支持邮箱 / 手机号注册、找回密码与修改密码。")
+                    .font(.system(size: 12))
+                    .foregroundStyle(LBTheme.subInk)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        GlassActionButton(title: "登录", icon: "person.fill.checkmark",
+                                          tint: LBTheme.blue, prominent: true, fillWidth: true) {
+                            accountMode = .login
+                            showAccount = true
+                        }
+                        GlassActionButton(title: "注册账号", icon: "person.badge.plus",
+                                          tint: LBTheme.indigo, fillWidth: true) {
+                            accountMode = .register
+                            showAccount = true
+                        }
+                    }
+                }
+            }
+
+            Divider().opacity(0.35)
+
+            Button {
+                showAdmin = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "server.rack")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(LBTheme.blue)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("云端与后台")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(LBTheme.ink)
+                        Text("GitHub 仓库配置 · 发布远程提示框 · 查看账号后台")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(LBTheme.subInk)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(LBTheme.subInk.opacity(0.6))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .glassCard(corner: 28)
     }
 
     // MARK: - 单应用定向
@@ -83,6 +216,7 @@ struct SettingsView: View {
                 }
             }
             .tint(LBTheme.mint)
+            .glassControl()
 
             Text("切换目标应用即切换对应配置档案，历史记录的步频统计会标注所属应用。")
                 .font(.system(size: 12))
@@ -142,10 +276,7 @@ struct SettingsView: View {
                 .frame(width: 88)
                 .padding(.vertical, 7)
                 .padding(.horizontal, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.6))
-                )
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .onChange(of: value.wrappedValue) { _, newValue in
                     let clamped = min(max(newValue, range.lowerBound), range.upperBound)
                     if clamped != newValue {
@@ -191,6 +322,7 @@ struct SettingsView: View {
                         .foregroundStyle(LBTheme.blue)
                 }
             }
+            .glassControl()
 
             Divider().opacity(0.35)
 
@@ -200,6 +332,7 @@ struct SettingsView: View {
                     .foregroundStyle(LBTheme.ink)
             }
             .tint(LBTheme.blue)
+            .glassControl()
 
             Toggle(isOn: $store.settings.tickSound) {
                 Text("步频提示音")
@@ -207,6 +340,7 @@ struct SettingsView: View {
                     .foregroundStyle(LBTheme.ink)
             }
             .tint(LBTheme.blue)
+            .glassControl()
 
             Divider().opacity(0.35)
 
@@ -220,6 +354,7 @@ struct SettingsView: View {
                     Text("BD-09").tag("BD09")
                 }
                 .pickerStyle(.segmented)
+                .glassSegmentedFrame()
             }
         }
         .glassCard(corner: 28)
@@ -241,19 +376,21 @@ struct SettingsView: View {
                     .foregroundStyle(LBTheme.subInk)
             }
 
-            Text("術 · 路线规划、步频节拍、NFC 工具与 VPN 隧道定位。")
+            Text("術 · 账号同步、路线规划、步频节拍、NFC 工具与 VPN 隧道定位。")
                 .font(.system(size: 12))
                 .foregroundStyle(LBTheme.subInk)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 8) {
-                GlassActionButton(title: "查看使用协议", icon: "doc.text", tint: LBTheme.indigo) {
-                    showAgreement = true
-                }
-                GlassActionButton(title: "恢复默认", icon: "arrow.counterclockwise", tint: LBTheme.subInk) {
-                    store.resetSettings()
-                    toast.show("已恢复默认设置")
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    GlassActionButton(title: "查看使用协议", icon: "doc.text", tint: LBTheme.indigo) {
+                        showAgreement = true
+                    }
+                    GlassActionButton(title: "恢复默认", icon: "arrow.counterclockwise", tint: LBTheme.subInk) {
+                        store.resetSettings()
+                        toast.show("已恢复默认设置")
+                    }
                 }
             }
         }

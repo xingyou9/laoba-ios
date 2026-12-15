@@ -96,6 +96,9 @@ struct RouteEditorView: View {
                 TextField("路线名称", text: $name)
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(LBTheme.ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 GlassTag(text: "\(points.count) 个点", icon: "mappin", tint: LBTheme.indigo)
             }
 
@@ -125,6 +128,7 @@ struct RouteEditorView: View {
                 Text("骑行 10").tag(10.0)
             }
             .pickerStyle(.segmented)
+            .glassSegmentedFrame()
 
             HStack(spacing: 8) {
                 GlassActionButton(title: "撤销", icon: "arrow.uturn.backward", tint: LBTheme.subInk) {
