@@ -22,6 +22,7 @@ final class MotionCadence: ObservableObject {
         }
         isAvailable = true
         isRunning = true
+        detectedBPM = 0
         gravityFiltered = 0
         lastStepTime = 0
         smoothedInterval = 0

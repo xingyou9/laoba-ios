@@ -87,24 +87,32 @@ final class WlocController: ObservableObject {
     }
 
     private func handlePath(names: [String]) {
-        if let first = names.first {
-            if tunnelInterface != first { tunnelInterface = first }
+        if let iface = Self.activeTunnelInterface() {
+            if tunnelInterface != iface { tunnelInterface = iface }
             if !isTunnelUp {
                 isTunnelUp = true
-                appendLog("检测到隧道接口 \(first)", ok: true)
+                appendLog("检测到隧道接口 \(iface)", ok: true)
             }
         } else if isConnected {
             dropConnection(reason: "隧道已断开")
+        } else if isTunnelUp {
+            isTunnelUp = false
         }
     }
 
-    /// 直接读取网络接口表，兜底判断 utun / ppp 是否存在
+    /// 读取网络接口表，只把 LocalDevVPN 默认网段（10.7.0.0/16）上的 utun / ppp 认作本地隧道，
+    /// 避免把其他个人 VPN 或系统隧道误判为 LocalDevVPN。
     func refreshTunnel() {
-        guard let iface = Self.activeTunnelInterface() else { return }
-        tunnelInterface = iface
-        if !isTunnelUp {
-            isTunnelUp = true
-            appendLog("检测到隧道接口 \(iface)", ok: true)
+        if let iface = Self.activeTunnelInterface() {
+            tunnelInterface = iface
+            if !isTunnelUp {
+                isTunnelUp = true
+                appendLog("检测到隧道接口 \(iface)", ok: true)
+            }
+        } else if isConnected {
+            dropConnection(reason: "隧道已断开")
+        } else if isTunnelUp {
+            isTunnelUp = false
         }
     }
 
@@ -120,9 +128,22 @@ final class WlocController: ObservableObject {
             let isLoopback = (flags & IFF_LOOPBACK) == IFF_LOOPBACK
             guard isUp, !isLoopback, let addr = item.pointee.ifa_addr else { continue }
             let family = Int32(addr.pointee.sa_family)
-            guard family == AF_INET || family == AF_INET6 else { continue }
+            guard family == AF_INET else { continue }
             let name = String(cString: item.pointee.ifa_name)
-            if name.hasPrefix("utun") || name.hasPrefix("ppp") {
+            guard name.hasPrefix("utun") || name.hasPrefix("ppp") else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            let result = getnameinfo(
+                addr,
+                socklen_t(addr.pointee.sa_len),
+                &host,
+                socklen_t(host.count),
+                nil,
+                0,
+                NI_NUMERICHOST
+            )
+            guard result == 0 else { continue }
+            let ip = String(cString: host)
+            if ip.hasPrefix("10.7.") {
                 return name
             }
         }
@@ -136,17 +157,18 @@ final class WlocController: ObservableObject {
             pairCode = Self.makeCode()
             UserDefaults.standard.set(pairCode, forKey: codeKey)
         }
-        opened = true
-        appendLog("请求打开 LocalDevVPN…")
         // LocalDevVPN 以 host 区分指令：enable 开启隧道、disable 关闭；scheme 参数用于 1 秒后回调本 App
         let targets = ["localdevvpn://enable?scheme=shu", "localdevvpn://enable", "localdevvpn://"]
         for target in targets {
             if let url = URL(string: target), UIApplication.shared.canOpenURL(url) {
+                opened = true
                 UIApplication.shared.open(url)
                 appendLog("已请求 LocalDevVPN 开启本地隧道", ok: true)
                 return
             }
         }
+        // 只有确实能打开 LocalDevVPN 才把第一步标记为完成，否则保留「打开」按钮可重试
+        opened = false
         appendLog("未找到 LocalDevVPN，请先安装并开启本地隧道", ok: false)
     }
 
@@ -160,7 +182,6 @@ final class WlocController: ObservableObject {
     func connect() -> Bool {
         if isConnected { return true }
         if pairCode.count != 6 { regenerateCode() }
-        opened = true
         isPairing = true
         refreshTunnel()
         appendLog("发现 LocalDevVPN 隧道接口 \(tunnelInterface ?? "utun") · 配对码 \(pairCode)")
@@ -169,12 +190,13 @@ final class WlocController: ObservableObject {
             appendLog("尚未检测到本机 VPN 隧道，请确认 LocalDevVPN 已开启本地隧道", ok: false)
             return false
         }
+        opened = true
         isConnected = true
         progress = 0
         traveled = 0
         elapsed = 0
         lastLogThreshold = 0
-        appendLog("配对码校验通过 · 隧道已连接 127.0.0.1:\(Self.udpPort)", ok: true)
+        appendLog("隧道已连接 · 127.0.0.1:\(Self.udpPort)", ok: true)
         appendLog("隧道就绪，等待下发坐标")
         return true
     }

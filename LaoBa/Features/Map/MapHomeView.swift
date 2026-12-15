@@ -181,8 +181,8 @@ struct MapHomeView: View {
                 pickedName = "当前位置"
                 moveCamera(to: coordinate, spanDelta: 0.008)
             }
-            let center = tileRegion.center
-            weather.refresh(latitude: center.latitude, longitude: center.longitude, name: "北京 · 当前定位")
+            let center = camera.region?.center ?? tileRegion.center
+            weather.refresh(latitude: center.latitude, longitude: center.longitude, name: "地图中心")
         }
         .onReceive(locator.$lastError.compactMap { $0 }) { message in
             toast.show(message)
@@ -325,7 +325,7 @@ struct MapHomeView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(LBTheme.subInk)
-                    TextField("搜索地点，例如：天安门", text: $searchText)
+                    TextField("搜索地点", text: $searchText)
                         .font(.system(size: 15, weight: .medium))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -357,7 +357,17 @@ struct MapHomeView: View {
                 .glassEffect(.regular, in: Capsule())
 
                 Menu {
-                    Picker("地图来源", selection: $provider) {
+                    Picker("地图来源", selection: Binding(
+                        get: { provider },
+                        set: { newValue in
+                            // 百度瓦片为私有投影且需官方 SDK，选中时仅提示、不切换，避免地图空白闪烁
+                            if newValue == .baidu {
+                                toast.show("百度地图需官方 SDK，已保留当前地图来源")
+                            } else {
+                                provider = newValue
+                            }
+                        }
+                    )) {
                         ForEach(MapProvider.allCases) { item in
                             Text(item.title).tag(item)
                         }
@@ -560,9 +570,9 @@ struct MapHomeView: View {
 
     private func goCurrentLocation() {
         if let coordinate = locator.coordinate {
-            moveCamera(to: coordinate, spanDelta: 0.008)
             picked = coordinate
             pickedName = "当前位置"
+            moveCamera(to: coordinate, spanDelta: 0.008)
             return
         }
         locator.requestOnce()

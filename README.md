@@ -91,25 +91,22 @@ open LaoBa.xcodeproj
 
 ---
 
-## 四、wloc / LocalDevVPN 定位模式
-
-对应开源项目 `ios151/wloc-ios-source` 的思路：App 通过本机 VPN 隧道（LocalDevVPN）接管定位数据面，再按路线持续下发坐标。
+## 四、wloc / LocalDevVPN 定位模式（流程演示）
 
 实现位置：`LaoBa/Support/WlocController.swift`、`LaoBa/Features/Route/WlocModeView.swift`，入口在「模拟路线」页顶部的「本机回放 / VPN 定位」分段控件。
 
-流程：
+当前版本实际实现的内容：
 
-1. **打开 LocalDevVPN**：调用 `localdevvpn://enable?scheme=shu`（LocalDevVPN 官方 URL 指令；1 秒后回调 `shu://` 回到本 App，已写入 `Info.plist` 的 `LSApplicationQueriesSchemes` 与 `CFBundleURLTypes`）。
-2. **探测隧道**：`NWPathMonitor` 列出 `utun*` / `ppp*` 接口，并以 `getifaddrs` 读取接口表兜底；隧道起来后步骤 1 自动打勾。
-3. **配对**：6 位配对码（持久化在 UserDefaults，可重新生成）；隧道接口存在时完成配对。
-4. **下发坐标**：沿 `RouteGeometry` 以 10 Hz 推进，向 `127.0.0.1:51820` 发送 UDP JSON，每 25 m 写一条隧道日志：
+1. **打开 LocalDevVPN**：调用 LocalDevVPN 的真实 URL 指令 `localdevvpn://enable?scheme=shu`（1 秒后回调 `shu://` 回到本 App，已写入 `Info.plist` 的 `LSApplicationQueriesSchemes` 与 `CFBundleURLTypes`）。只有确实能打开 LocalDevVPN 时才把步骤 1 标为完成，否则保留「打开」按钮。
+2. **探测隧道**：`NWPathMonitor` 触发刷新，并用 `getifaddrs` 读取接口表，只认 LocalDevVPN 默认网段 `10.7.0.0/16` 上的 `utun*` / `ppp*`，不会把其他个人 VPN 误判为 LocalDevVPN。
+3. **配对码**：6 位配对码仅供展示与复制，保存在本机 UserDefaults。
+4. **路线回放**：连接后按所选路线与速度沿 `RouteGeometry` 推进，10 Hz 更新 WGS-84 / GCJ-02 坐标、进度、已走距离、用时、海拔，并尝试向 `127.0.0.1:51820` 发送 UDP JSON（`{"type":"location",...}` / `{"type":"stop"}`），同时写入隧道日志、地图页横幅与状态栏 VPN 标识。
 
-```json
-{"type":"location","lat":39.9290,"lng":116.3860,"gcjLat":39.9287,"gcjLng":116.3920,"alt":55,"speed":3.6,"bearing":12.0,"accuracy":5.0,"ts":1730000000}
-{"type":"stop"}
-```
+边界说明（重要）：
 
-`gcjLat` / `gcjLng` 为同步换算的高德坐标（GCJ-02），供只认 GCJ-02 的接收端直接使用。LocalDevVPN 的隧道端需在 51820 端口监听该 UDP 报文并写入定位源；若安装的 LocalDevVPN 版本未开放该端口，App 仍可完成隧道探测与配对，下发日志会保留时间戳与坐标轨迹。
+- 该模式是**界面流程与路线回放演示，不会修改 iOS 系统定位，也不会改变其他 App 获取到的位置**。
+- LocalDevVPN 本身是 `NEPacketTunnelProvider` 回环隧道（`10.7.1.1 ↔ 10.7.0.1`），用于让 App 访问本机 `remotepairingd` 等系统服务；公开资料中并没有「UDP 51820」或「6 位配对码下发坐标」协议。真正改写系统定位的 wloc 新方案链路是 RPPairing → RemotePairing → RSD/DVT `LocationSimulation`，需要 Network Extension、用户态 TCP 协议栈及对应签名权限，本工程未实现。
+- 因此本模式**不能用于校园跑、定位打卡等需要真实系统定位的场景**。
 
 ---
 
@@ -123,7 +120,7 @@ open LaoBa.xcodeproj
 6. **选「百度地图」提示需要 SDK**：百度瓦片为 BD09 私有投影与编号，需接入百度地图 iOS SDK 并在 `AppDelegate` 初始化 AK；当前选百度会提示并切到高德。
 7. **天气显示离线示例**：检查能否访问 `api.open-meteo.com`，成功后自动变为实时数据。
 8. **摇晃检测无反应**：模拟器无加速度计；真机首次需允许「运动与健身」；手持自然摆动，静止时步频不变。
-9. **VPN 定位提示未检测到隧道**：确认 LocalDevVPN 已安装并开启本地 VPN 开关，回到 App 等待 `utun` 接口出现后再点「连接隧道」。
+9. **VPN 定位提示未检测到隧道**：确认 LocalDevVPN 已安装并开启本地 VPN 开关（隧道默认地址 10.7.1.1），回到 App 等步骤 1 打勾后再点「连接隧道」。注意该模式只做流程与路线回放演示，不会改写系统定位。
 10. **Xcode 报找不到工程文件**：先执行 `xcodegen generate`。
 
 ---
@@ -154,3 +151,13 @@ open LaoBa.xcodeproj
 - **IPA 文件名改为 `shu.ipa`**：Actions 打包步骤与上传产物同步更名，全能签直接导入 `shu.ipa` 签名安装即可。
 - **背景改为纸面雾蓝**：去掉原先三处蓝紫光斑，改为低饱和冷白纸面 + 左上极淡水彩雾蓝，与应用图标的浅蓝水彩质感一致，玻璃卡片层次更干净。
 - 版本号 1.2.0 (3)。
+
+
+## 九、v1.2.1 更新记录
+
+- **NFC 会话保活**：`NFCReaderCoordinator` 强引用 `NFCNDEFReaderSession`，避免 `begin()` 返回后会话被释放导致靠近标签无回调；`didInvalidateWithError` 时清理引用。`preview.html` 的「跳转链接 / 应用包名」输入框此前未写入 `state.nfc`，导致「模拟 NFC」「复制」「分享」读不到输入内容，已补上输入绑定。
+- **VPN 定位更严谨**：`openLocalDevVPN()` 仅在确实可打开 LocalDevVPN 时才把步骤 1 置为完成，否则保留「打开」按钮可重试；隧道探测限定 LocalDevVPN 默认网段 `10.7.0.0/16`，不再把任意 utun / 个人 VPN 误判为 LocalDevVPN；日志去掉「配对码校验通过」等不实描述。
+- **地图页细节**：地图来源选择「百度地图」时只提示并保留当前来源，不再短暂切到空白瓦片；搜索框占位符缩短为「搜索地点」避免窄屏截断；天气初始地名由「北京 · 当前定位」改为「地图中心」；「回到当前位置」先写入选点名称再移动相机，天气地名不再滞后。
+- **摇晃检测**：重新开启时清零上一次的检测值，避免沿用旧步频。
+- **界面统一**：VPN 定位页头部图标改为浅蓝底 + 蓝色图标（与 NFC 状态卡一致），去掉最后一处深蓝实心块。
+- 版本号 1.2.1 (4)；预览页版本号同步。

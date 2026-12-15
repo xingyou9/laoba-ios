@@ -56,12 +56,11 @@ struct WlocModeView: View {
         HStack(spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(LBTheme.blue)
+                    .fill(LBTheme.blue.opacity(0.11))
                     .frame(width: 54, height: 54)
-                    .shadow(color: LBTheme.blue.opacity(0.32), radius: 12, y: 6)
                 Image(systemName: "checkmark.shield.fill")
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LBTheme.blue)
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {

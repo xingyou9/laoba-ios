@@ -64,6 +64,8 @@ final class NFCReaderCoordinator: NSObject, ObservableObject, NFCNDEFReaderSessi
 
     var onScan: ((NFCScanResult) -> Void)?
     var onError: ((String) -> Void)?
+    /// 必须强引用会话，否则 begin 返回后会话被释放，标签靠近时没有任何回调
+    private var session: NFCNDEFReaderSession?
 
     var isAvailable: Bool {
         NFCNDEFReaderSession.readingAvailable
@@ -75,11 +77,13 @@ final class NFCReaderCoordinator: NSObject, ObservableObject, NFCNDEFReaderSessi
             onError?("本机不支持 NFC 读取，请手动填写下方内容")
             return
         }
-        let session = NFCNDEFReaderSession(delegate: self, queue: nil, invalidateAfterFirstRead: true)
-        session.alertMessage = "请将 iPhone 靠近 NFC 标签"
+        session?.invalidate()
+        let newSession = NFCNDEFReaderSession(delegate: self, queue: nil, invalidateAfterFirstRead: true)
+        newSession.alertMessage = "请将 iPhone 靠近 NFC 标签"
+        session = newSession
         isScanning = true
         statusText = "正在读取 NFC 标签…"
-        session.begin()
+        newSession.begin()
     }
 
     // MARK: - NFCNDEFReaderSessionDelegate
@@ -97,6 +101,7 @@ final class NFCReaderCoordinator: NSObject, ObservableObject, NFCNDEFReaderSessi
         let message = error.localizedDescription
         DispatchQueue.main.async {
             self.isScanning = false
+            self.session = nil
             if let nfcError = error as? NFCReaderError {
                 switch nfcError.code {
                 case .readerSessionInvalidationErrorFirstNDEFTagRead,

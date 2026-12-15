@@ -562,9 +562,8 @@ body{background:#ECEEF2}
 .mode-seg button{padding:10px 0;font-size:14px}
 .wloc-hero{display:flex;align-items:center;gap:14px;border-radius:26px;padding:16px 18px;margin-bottom:12px}
 .wloc-emblem{
-  width:54px;height:54px;border-radius:17px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;
-  background:linear-gradient(180deg,#3A9BFF,#0071F0);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.48), 0 12px 22px -12px rgba(0,105,230,.75);
+  width:54px;height:54px;border-radius:17px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--blue);
+  background:rgba(0,122,255,.11);
 }
 .wloc-head{flex:1;min-width:0}
 .wloc-title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;letter-spacing:-.025em;color:#111113}
@@ -685,7 +684,7 @@ body{background:#ECEEF2}
       <li><b>本页可直接点</b><span>右侧手机是真实可交互原型：切标签、切换地图来源 / 卫星图、点天气胶囊看实时天气、点地图选点并收藏、在「模拟路线」里切到 VPN 定位连接隧道并下发坐标、在「步频」里选择已保存路线沿路线推进、开自然步频或摇晃检测、填 NFC 表单、设置单应用定向。</span></li>
     </ul>
     <div class="note"><b>怎么拿到 IPA</b>工程已推送到 <code>github.com/xingyou9/laoba-ios</code>，每次推送由 Actions 的 macOS 26 云端构建未签名 <code>shu.ipa</code>（Actions → Build unsigned IPA → Artifacts 的 <code>shu-ipa</code> 下载）。用全能签导入 <code>shu.ipa</code>、选择证书签名即可安装。详见工程内 README.md。</div>
-    <div class="note amber"><b>wloc / LocalDevVPN 定位模式</b>「模拟路线」页新增「本机回放 / VPN 定位」切换：VPN 定位模式下打开 LocalDevVPN 建立本机隧道，用 6 位配对码完成配对，随后按所选路线与速度持续向隧道下发 WGS-84 坐标，同时换算高德 GCJ-02 坐标、写入隧道日志、在状态栏显示 VPN 标识，并在地图页顶部出现实时坐标横幅。原生工程对应新增 <code>WlocController.swift</code> 与 <code>WlocModeView.swift</code>。</div>
+    <div class="note amber"><b>wloc / LocalDevVPN 定位模式</b>「模拟路线」页新增「本机回放 / VPN 定位」切换：VPN 定位模式下调用 LocalDevVPN 指令探测本机隧道，按 6 位配对码流程展示界面，并按所选路线与速度回放坐标（WGS-84 与 GCJ-02 实时换算、隧道日志、地图页横幅与状态栏 VPN 标识）。该模式为流程与回放演示，不会改写系统定位；原生工程对应 <code>WlocController.swift</code> 与 <code>WlocModeView.swift</code>。</div>
   </aside>
 
   <main class="stage">
@@ -716,7 +715,7 @@ body{background:#ECEEF2}
             <div class="search-row">
               <div class="search glass">
                 <span data-ic="search" data-size="17"></span>
-                <input id="search-input" placeholder="搜索地点，例如：天安门" autocomplete="off">
+                <input id="search-input" placeholder="搜索地点" autocomplete="off">
                 <button class="search-go" onclick="doSearch()"><span data-ic="arrow-right" data-size="17"></span></button>
               </div>
               <button class="round-btn glass layers-btn" onclick="toggleMapMenu()" title="地图来源与样式" aria-label="地图来源与样式"><span data-ic="layers" data-size="20"></span></button>
@@ -822,7 +821,7 @@ body{background:#ECEEF2}
               <div class="field" style="margin-top:0">
                 <label>跳转链接</label>
                 <div class="field-row">
-                  <input id="nfc-url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+                  <input id="nfc-url" placeholder="https://example.com" autocomplete="off" spellcheck="false" oninput="state.nfc.url=this.value">
                   <button class="btn small" onclick="nfcCopy('url')">复制</button>
                 </div>
               </div>
@@ -830,7 +829,7 @@ body{background:#ECEEF2}
               <div class="field" style="margin-top:0">
                 <label>应用包名（必填）</label>
                 <div class="field-row">
-                  <input id="nfc-pkg" placeholder="com.example.app" autocomplete="off" spellcheck="false">
+                  <input id="nfc-pkg" placeholder="com.example.app" autocomplete="off" spellcheck="false" oninput="state.nfc.pkg=this.value">
                   <button class="btn small" onclick="nfcCopy('pkg')">复制</button>
                 </div>
               </div>
@@ -2350,7 +2349,7 @@ function wlocConnect() {
     cur.progress = 0; cur.traveled = 0; cur.elapsed = 0; cur.live = null;
     saveState();
     renderWloc(); applyVpnBadge();
-    wlocLog('配对码校验通过 · 隧道已连接 127.0.0.1:51820', 'ok');
+    wlocLog('隧道已连接 · 127.0.0.1:51820', 'ok');
     wlocLog('隧道就绪，等待下发坐标');
     toast('LocalDevVPN 隧道已连接');
   }, 700);
@@ -2655,7 +2654,7 @@ function renderSettings() {
     </div>
     <div class="card glass" style="margin-top:14px">
       <div class="sec-title">${icon('info', 15)}关于</div>
-      <div class="row"><div class="lab"><b>版本号</b></div><b style="font-size:13.5px;color:var(--sub)">1.0.0 (1)</b></div>
+      <div class="row"><div class="lab"><b>版本号</b></div><b style="font-size:13.5px;color:var(--sub)">1.2.1 (4)</b></div>
       <p class="muted" style="margin:6px 0 4px">術 · 路线规划、步频节拍、NFC 工具与 VPN 隧道定位。</p>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn indigo" onclick="showWelcome()">${icon('doc', 14)}查看使用协议</button>
