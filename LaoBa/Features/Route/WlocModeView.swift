@@ -6,7 +6,8 @@ import CoreLocation
 struct WlocModeView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var wloc = WlocController.shared
-    @StateObject private var toast = ToastCenter()
+    /// 使用外层「模拟路线」页的提示条，避免提示条落在滚动内容顶部、滚到下方时看不到
+    @ObservedObject var toast: ToastCenter
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -44,7 +45,6 @@ struct WlocModeView: View {
                 }
             }
         }
-        .toastOverlay(toast)
         .onAppear {
             wloc.refreshTunnel()
         }

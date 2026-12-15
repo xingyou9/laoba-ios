@@ -22,7 +22,7 @@ struct RoutesView: View {
                 .pickerStyle(.segmented)
 
                 if vpnMode {
-                    WlocModeView()
+                    WlocModeView(toast: toast)
                 } else {
                     overview
 

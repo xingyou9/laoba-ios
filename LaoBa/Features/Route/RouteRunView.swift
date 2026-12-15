@@ -81,6 +81,7 @@ struct RouteRunView: View {
             }
         }
         .onDisappear {
+            running = false
             UIApplication.shared.isIdleTimerDisabled = false
         }
     }
